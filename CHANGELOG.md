@@ -1,10 +1,18 @@
 # Changelog
 
-## 1.0.0 — 2026-08-08
-- First public-ready SnapForge codebase (Initial v1 release).
-- Release Notice: Contains initial v1 code which may have minor errors; an updated v2 build will be uploaded in a future release.
-- Region and fullscreen capture.
-- Capture preview actions, editor, blur/crop/arrows/rectangles, pin window.
-- Searchable local capture history.
-- Optional OCR and QR providers with graceful fallback.
-- Windows installer/build pipeline and proprietary freeware license.
+## 1.1.0 — Final Stable
+
+- Fixed incomplete standalone-release packaging guidance.
+- Installer packages the complete PyInstaller one-folder runtime.
+- Fixed region-selector destroyed-window callback race.
+- Added safe capture cancel/restore behavior.
+- Improved multi-monitor virtual-screen selection on Windows.
+- Hardened Windows image clipboard handling and retry behavior.
+- Made auto-save and clipboard failures non-fatal to successful captures.
+- Fixed JPEG saving after RGBA editor operations.
+- Added capture/text-grab error dialogs and logging.
+- Added regression tests for packaging and image-save failure paths.
+
+## 1.0.0
+
+- Initial SnapForge release.

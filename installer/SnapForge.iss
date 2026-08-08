@@ -1,5 +1,5 @@
 #define MyAppName "SnapForge"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "impreseo"
 #define MyAppExeName "SnapForge.exe"
 

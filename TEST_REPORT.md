@@ -1,29 +1,33 @@
-# SnapForge 1.0.0 Test Report
+# SnapForge 1.1.0 Test Report
 
-Release freeze: 2026-08-08
+## Automated tests
 
-## Automated core tests
+`9 passed`
 
-- 5/5 tests passed.
-- Safe filename generation.
-- Collision-safe screenshot saves.
-- History record model.
-- Optional OCR/QR provider detection does not crash minimal installs.
-- QR fallback remains safe when the provider is unavailable.
+Coverage includes:
+- safe screenshot filename generation
+- collision-safe saves
+- history record model
+- optional OCR/QR provider status
+- QR fallback behavior
+- RGBA-to-JPEG save compatibility
+- repeated filename collision handling
+- prevention of the old lone-EXE release mistake
+- installer inclusion of the complete PyInstaller runtime
 
-## Desktop smoke test
+## GUI smoke test
 
-The GUI was launched in an isolated virtual display and every primary page opened successfully:
-
+Passed under a virtual display:
 - Home
 - Capture
 - History
 - Text Grabber
 - Settings
 - About & Support
-- Editor window
-- Clean application shutdown
+- Editor startup
+- capture-complete UI path
+- clean shutdown
 
-## Packaging boundary
+## Platform boundary
 
-The source application and Linux-compatible GUI paths were tested in this environment. The final Windows EXE and Inno Setup installer must be compiled and smoke-tested on Windows because this environment is not Windows. The repository contains a Windows build script and GitHub Actions Windows build workflow for that step.
+The source/UI/core behavior is validated in the available environment. The final Windows Setup EXE must still be compiled and launched on a Windows machine because this environment is not Windows. The build script and installer definition are included for that step.

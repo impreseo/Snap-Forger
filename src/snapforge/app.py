@@ -102,17 +102,65 @@ class SnapForgeApp(tk.Tk):
         tk.Label(self.content,text="Discord: impreseo",bg=theme.BG,fg=theme.MUTED).pack(anchor="w")
         tk.Button(self.content,text="Open Log",command=lambda:self.open_path(LOG_FILE),bg=theme.PANEL2,fg=theme.TEXT,relief="flat",padx=12,pady=8).pack(anchor="w",pady=12)
     def capture_region(self):
-        self.withdraw();self.after(180,lambda:RegionSelector(self,self._finish_region))
-    def _finish_region(self,bbox):
-        try:self.after(180,lambda:self._capture_image(CaptureService.region(bbox),"Region"))
-        except Exception as exc:self.deiconify();messagebox.showerror("SnapForge",str(exc))
+        try:
+            self.withdraw()
+            self.after(180, lambda: RegionSelector(self, self._finish_region))
+        except Exception as exc:
+            self.deiconify()
+            logging.exception("Could not start region capture")
+            messagebox.showerror("SnapForge", f"Could not start region capture.\n\n{exc}")
+
+    def _finish_region(self, bbox):
+        def do_capture():
+            try:
+                image = CaptureService.region(bbox)
+                self._capture_image(image, "Region")
+            except Exception as exc:
+                self.deiconify()
+                logging.exception("Region capture failed")
+                messagebox.showerror("SnapForge", f"Region capture failed.\n\n{exc}")
+        self.after(180, do_capture)
+
     def capture_fullscreen(self):
-        self.withdraw();self.after(250,lambda:self._capture_image(CaptureService.fullscreen(),"Fullscreen"))
-    def _capture_image(self,image,mode):
-        self.deiconify();self.last_image=image;path=None
-        if self.config_data.save_after_capture:path=CaptureService.save(image,self.config_data.capture_dir,self.config_data.filename_pattern,self.config_data.image_format);self.last_path=path;self.history.add(CaptureRecord(str(path),datetime.now().strftime("%Y-%m-%d %H:%M:%S"),image.width,image.height,mode))
-        if self.config_data.copy_after_capture:ClipboardService.copy_image(image)
-        self.status.config(text=f"Captured {image.width}×{image.height}"+(f" • {path.name}" if path else ""));self._show_capture_actions(image,path)
+        self.withdraw()
+        def do_capture():
+            try:
+                self._capture_image(CaptureService.fullscreen(), "Fullscreen")
+            except Exception as exc:
+                self.deiconify()
+                logging.exception("Fullscreen capture failed")
+                messagebox.showerror("SnapForge", f"Fullscreen capture failed.\n\n{exc}")
+        self.after(250, do_capture)
+    def _capture_image(self, image, mode):
+        self.deiconify()
+        self.lift()
+        self.last_image = image
+        path = None
+        save_error = None
+        if self.config_data.save_after_capture:
+            try:
+                path = CaptureService.save(image, self.config_data.capture_dir, self.config_data.filename_pattern, self.config_data.image_format)
+                self.last_path = path
+                self.history.add(CaptureRecord(str(path), datetime.now().strftime("%Y-%m-%d %H:%M:%S"), image.width, image.height, mode))
+            except Exception as exc:
+                save_error = exc
+                logging.exception("Automatic save failed")
+        copied = False
+        if self.config_data.copy_after_capture:
+            copied = ClipboardService.copy_image(image)
+            if not copied:
+                logging.warning("Image capture succeeded but clipboard copy was unavailable")
+        parts = [f"Captured {image.width}×{image.height}"]
+        if path:
+            parts.append(path.name)
+        elif save_error:
+            parts.append("automatic save failed")
+        if self.config_data.copy_after_capture and not copied:
+            parts.append("clipboard unavailable")
+        self.status.config(text=" • ".join(parts))
+        self._show_capture_actions(image, path)
+        if save_error:
+            messagebox.showwarning("SnapForge", f"The screenshot was captured, but automatic saving failed.\n\n{save_error}\n\nYou can still use Save As from the capture window.")
     def _show_capture_actions(self,image,path):
         win=tk.Toplevel(self);win.title("Capture Complete");win.geometry("560x460");win.configure(bg=theme.BG);maxw,maxh=510,300;s=min(1,maxw/image.width,maxh/image.height);preview=image.resize((int(image.width*s),int(image.height*s))) if s<1 else image;tkimg=ImageTk.PhotoImage(preview);lbl=tk.Label(win,image=tkimg,bg=theme.PANEL);lbl.image=tkimg;lbl.pack(padx=20,pady=18)
         row=tk.Frame(win,bg=theme.BG);row.pack()
@@ -124,12 +172,36 @@ class SnapForgeApp(tk.Tk):
         if path:self.history.update_ocr(str(path),result.text)
         w=tk.Toplevel(self);w.title("OCR Text");w.geometry("720x500");w.configure(bg=theme.BG);txt=tk.Text(w,bg=theme.PANEL,fg=theme.TEXT,insertbackground="white",wrap="word",relief="flat");txt.pack(fill="both",expand=True,padx=16,pady=16);txt.insert("1.0",result.text);tk.Button(w,text="Copy Text",command=lambda:(self.clipboard_clear(),self.clipboard_append(txt.get("1.0","end-1c"))),bg=theme.ACCENT,fg="white",relief="flat",padx=13,pady=8).pack(pady=(0,16))
     def text_grab_region(self):
-        self.withdraw();self.after(180,lambda:RegionSelector(self,lambda bbox:self.after(180,lambda:self._text_bbox(bbox))))
-    def _text_bbox(self,bbox):
-        self.deiconify();self.run_ocr(CaptureService.region(bbox))
-    def save_as(self,image):
-        p=filedialog.asksaveasfilename(defaultextension=".png",filetypes=[("PNG","*.png"),("JPEG","*.jpg"),("WebP","*.webp")]);
-        if p:image.save(p)
+        try:
+            self.withdraw()
+            self.after(180, lambda: RegionSelector(self, self._text_bbox))
+        except Exception as exc:
+            self.deiconify()
+            logging.exception("Could not start text grab")
+            messagebox.showerror("SnapForge", f"Could not start Text Grabber.\n\n{exc}")
+
+    def _text_bbox(self, bbox):
+        try:
+            image = CaptureService.region(bbox)
+            self.deiconify()
+            self.run_ocr(image)
+        except Exception as exc:
+            self.deiconify()
+            logging.exception("Text grab capture failed")
+            messagebox.showerror("SnapForge", f"Text Grabber failed.\n\n{exc}")
+
+    def save_as(self, image):
+        p = filedialog.asksaveasfilename(defaultextension=".png", filetypes=[("PNG","*.png"),("JPEG","*.jpg;*.jpeg"),("WebP","*.webp")])
+        if not p:
+            return
+        try:
+            ext = Path(p).suffix.lower()
+            output = image.convert("RGB") if ext in {".jpg", ".jpeg"} else image
+            output.save(p)
+            self.status.config(text=f"Saved • {Path(p).name}")
+        except Exception as exc:
+            logging.exception("Save As failed")
+            messagebox.showerror("SnapForge", f"Could not save the image.\n\n{exc}")
     def open_image(self):
         p=filedialog.askopenfilename(filetypes=[("Images","*.png *.jpg *.jpeg *.webp *.bmp")]);
         if p:

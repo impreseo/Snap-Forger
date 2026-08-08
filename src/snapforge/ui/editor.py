@@ -31,7 +31,12 @@ class EditorWindow(tk.Toplevel):
         if not self.start:return
         p0=self._imgxy(*self.start); p1=self._imgxy(e.x,e.y); x0,y0=min(p0[0],p1[0]),min(p0[1],p1[1]); x1,y1=max(p0[0],p1[0]),max(p0[1],p1[1])
         x0=max(0,x0);y0=max(0,y0);x1=min(self.image.width,x1);y1=min(self.image.height,y1)
-        if x1-x0<3 or y1-y0<3: return
+        if x1-x0<3 or y1-y0<3:
+            self.start=None
+            if self.preview:
+                self.canvas.delete(self.preview)
+                self.preview=None
+            return
         self.undo.append(self.image.copy())
         if self.tool=="crop": self.image=self.image.crop((x0,y0,x1,y1))
         elif self.tool=="blur":
@@ -43,11 +48,18 @@ class EditorWindow(tk.Toplevel):
                 d.line((p0[0],p0[1],p1[0],p1[1]),fill="#ff4d6d",width=width)
                 import math; ang=math.atan2(p1[1]-p0[1],p1[0]-p0[0]); L=max(12,width*5)
                 for a in (ang+2.55,ang-2.55): d.line((p1[0],p1[1],p1[0]+L*math.cos(a),p1[1]+L*math.sin(a)),fill="#ff4d6d",width=width)
-        self.start=None; self._render()
+        self.start=None
+        self.preview=None
+        self._render()
     def do_undo(self):
         if self.undo:self.image=self.undo.pop();self._render()
     def save_as(self):
         p=filedialog.asksaveasfilename(defaultextension=".png",filetypes=[("PNG","*.png"),("JPEG","*.jpg"),("WebP","*.webp")])
         if p:
-            img=self.image.convert("RGB") if p.lower().endswith(('.jpg','.jpeg')) else self.image; img.save(p); messagebox.showinfo("SnapForge","Saved successfully.")
-            if self.on_save:self.on_save(p)
+            try:
+                img=self.image.convert("RGB") if p.lower().endswith((".jpg",".jpeg")) else self.image
+                img.save(p)
+                messagebox.showinfo("SnapForge","Saved successfully.")
+                if self.on_save:self.on_save(p)
+            except Exception as exc:
+                messagebox.showerror("SnapForge", f"Could not save the edited image.\n\n{exc}")

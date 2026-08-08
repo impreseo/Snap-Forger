@@ -1,82 +1,93 @@
-# SnapForge
+# SnapForge 1.1.0 Final Stable
 
-**Screenshot • OCR • Quick Capture for Windows**
+SnapForge is a Windows screenshot, annotation, OCR, and quick-capture utility by **impreseo**.
 
-SnapForge is a fast Windows screenshot utility by **impreseo**. Capture a region or your full desktop, immediately copy/save it, annotate it, blur sensitive details, pin it above other windows, search capture history, and optionally extract text or QR data.
+This release is stability-focused. It fixes the packaging and capture issues found in v1.0.0 and keeps the project intentionally lean.
 
-> [!NOTE]
-> **Version 1.0.0 Notice**: This is an initial release (v1) and may contain minor errors or bugs. An updated version with bug fixes and enhancements (v2) will be built and uploaded in a future release.
+## Main features
 
-## Highlights
+- Region capture
+- Fullscreen / multi-monitor capture
+- Global capture hotkeys
+- Automatic save and clipboard copy
+- PNG, JPEG, and WebP output
+- Screenshot history and search
+- Open existing images
+- Crop, blur, rectangle, arrow, undo, and Save As
+- Always-on-top pinned captures
+- Offline OCR in the official Windows build
+- Screen Text Grabber
+- QR detection support in the official Windows build
+- Configurable capture folder and filename pattern
+- Local settings, history, and diagnostic log
+- Bug report / feature request / support links
 
-- Region capture and all-screen capture
-- Global shortcuts: `Ctrl+Shift+2`, `Ctrl+Shift+3`, `Ctrl+Shift+T`
-- Automatic clipboard copy and/or file save
-- Capture history with filename + OCR-text search
-- Editor: crop, blur, rectangle, arrow, undo, Save As
-- Pin captures always-on-top
-- OCR provider detection with safe fallback
-- Optional QR decoding provider
-- PNG / JPEG / WebP output
-- Collision-safe filenames
-- Local-only settings and history
-- No account, cloud upload, ads, or analytics
-- Bug report, feature request, GitHub, Instagram, LinkedIn, and Discord support links
+## Stability fixes in 1.1.0
 
-## Install for normal users
+- Fixed the release packaging mistake that could leave users with only the PyInstaller launcher EXE and not its required runtime files.
+- The installer now always packages the complete `dist\\SnapForge` runtime directory.
+- Region selection no longer schedules callbacks on an already-destroyed Tk window.
+- Escape/cancel cleanly restores the main SnapForge window.
+- Windows multi-monitor region overlay uses virtual-screen bounds when available.
+- Windows image clipboard handling now uses 64-bit-safe ctypes signatures and retries a temporarily busy clipboard.
+- Capture success is no longer lost when automatic saving fails; users can still use Save As.
+- Clipboard failure no longer crashes a successful capture.
+- JPEG saving now safely converts RGBA editor images to RGB.
+- Capture/fullscreen/text-grab errors are logged and shown as readable dialogs instead of terminating the app.
 
-The public release should be distributed as:
+## End-user installation
 
-`SnapForge-Setup-1.0.0.exe`
+The normal release file is:
 
-The installer bundles Python and application dependencies. End users do not need Python or pip.
+`SnapForge-Setup-1.1.0.exe`
 
-## Build the Windows installer
+Run Setup, optionally create a desktop shortcut, install, and launch SnapForge. Python is not required on the end user's PC.
 
-On Windows, clone/extract the repository and run:
+## Building the installer on Windows
+
+Requirements for the developer machine:
+
+- Windows 10/11 x64
+- Python 3.11+
+- Inno Setup 6 (for the final Setup EXE)
+
+Run:
 
 ```bat
 scripts\build.bat
 ```
 
-The script runs tests, builds `SnapForge.exe` with PyInstaller, and builds the Setup EXE when Inno Setup 6 is installed.
+The script creates an isolated environment, installs build dependencies, runs the test suite, builds the complete PyInstaller runtime, and packages it with Inno Setup.
 
-## Run from source
+**Important:** SnapForge uses a PyInstaller **one-folder** runtime. Never distribute `dist\SnapForge\SnapForge.exe` by itself. The EXE requires the runtime files beside it. Prefer sharing only `release\SnapForge-Setup-1.1.0.exe`.
+
+## Source run
 
 ```powershell
 py -m venv .venv
-.venv\Scripts\python -m pip install -U pip
-.venv\Scripts\pip install -e .
-.venv\Scripts\python run.py
+.venv\Scripts\activate
+pip install -e .
+python run.py
 ```
 
-Optional offline OCR for source development:
+The source build intentionally treats OCR/QR as optional. The official Windows build script bundles their providers.
 
-```powershell
-.venv\Scripts\pip install -e ".[ocr]"
-```
+## Data locations
 
-The official Windows build installs and bundles the offline OCR component, so end users do not need Tesseract or a cloud OCR account. Source-only minimal installs remain usable when OCR is absent.
+SnapForge stores local app data under `%LOCALAPPDATA%\SnapForge` and screenshots under `Pictures\SnapForge` by default. These locations can be changed in Settings where applicable.
 
-Optional QR support:
-
-```powershell
-.venv\Scripts\pip install -e ".[qr]"
-```
-
-## Privacy
-
-Captures, settings, OCR text, and history remain on the local PC unless the user explicitly shares a file using another application. SnapForge does not include analytics or a cloud backend.
-
-## License
-
-SnapForge is **proprietary freeware**, not open source. Official unmodified copies may be used under the included `LICENSE`; modification, rebranding, resale, modified redistribution, and source reuse require written permission from **impreseo**.
-
-## Contact
+## Support
 
 - GitHub: `impreseo`
 - Instagram: `impreseo`
 - LinkedIn: `impreseo`
 - Discord: `impreseo`
 
+Use the in-app **About & Support** page for bug reports and feature requests.
+
+## License
+
+**SnapForge Proprietary Freeware License v1.0**  
 Copyright © 2026 impreseo. All rights reserved.
+
+The official unmodified software may be used under the included license. Modification, source reuse, rebranding, resale, and redistribution of modified versions require written permission from impreseo. Third-party components retain their own licenses; see `THIRD_PARTY_NOTICES.md`.
