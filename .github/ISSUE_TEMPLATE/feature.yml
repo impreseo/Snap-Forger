@@ -1,0 +1,8 @@
+name: Feature request
+description: Suggest a useful SnapForge improvement.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: need
+    attributes: {label: What should SnapForge do?, description: Explain the real workflow or problem this would improve.}
+    validations: {required: true}
